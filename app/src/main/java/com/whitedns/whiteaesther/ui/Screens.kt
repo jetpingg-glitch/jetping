@@ -295,6 +295,7 @@ fun HomeScreen(
     onSettingsChange: (AppSettings) -> Unit = {},
     onGoToApps: () -> Unit = {},
     onGoToDiagnostics: () -> Unit = {},
+    onGoToAetherTab: () -> Unit = {},
     connectModifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
@@ -412,6 +413,7 @@ fun HomeScreen(
             onGoToAdvanced = onGoToAdvanced, onGoToChain = onGoToChain,
             chainSelection = chainSelection, chainAutomaticPick = chainAutomaticPick,
             onOpenAdvancedGroup = onOpenAdvancedGroup,
+            onOpenAetherTab = onGoToAetherTab,
         )
         HomeTrafficStrip(traffic, active = status.stage == EngineStage.CONNECTED, addresses = addresses)
 
