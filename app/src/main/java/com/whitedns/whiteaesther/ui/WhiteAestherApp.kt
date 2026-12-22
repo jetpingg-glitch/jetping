@@ -614,13 +614,20 @@ private fun AetherConnectionScreen(
     onOpenIdentity: () -> Unit,
 ) {
     val colors = AetherTheme.colors
-    val state = when (status.stage) {
+    // The engine service is shared by Android, but this workspace only owns
+    // sessions explicitly started for Aether. Never mirror VPN/Proxy state.
+    val aetherStage = if (status.activeCarrier == com.whitedns.whiteaesther.data.Carrier.AETHER) {
+        aetherStage
+    } else {
+        EngineStage.IDLE
+    }
+    val state = when (aetherStage) {
         EngineStage.IDLE -> ConnectState.IDLE
         EngineStage.PREPARING, EngineStage.CONNECTING, EngineStage.STOPPING -> ConnectState.WORKING
         EngineStage.CONNECTED -> ConnectState.LIVE
         EngineStage.ERROR -> ConnectState.FAILED
     }
-    val caption = stringResource(when (status.stage) {
+    val caption = stringResource(when (aetherStage) {
         EngineStage.IDLE -> R.string.tap_to_connect
         EngineStage.PREPARING, EngineStage.CONNECTING -> R.string.tap_to_cancel
         EngineStage.CONNECTED -> R.string.tap_to_stop
@@ -641,14 +648,14 @@ private fun AetherConnectionScreen(
             state = state,
             caption = caption,
             diameter = 208.dp,
-            enabled = status.stage != EngineStage.STOPPING,
+            enabled = aetherStage != EngineStage.STOPPING,
             onClick = {
-                if (status.stage == EngineStage.CONNECTED) onStop()
-                else if (status.stage != EngineStage.STOPPING) onConnect()
+                if (aetherStage == EngineStage.CONNECTED) onStop()
+                else if (aetherStage != EngineStage.STOPPING) onConnect()
             },
         )
         Text(
-            stringResource(when (status.stage) {
+            stringResource(when (aetherStage) {
                 EngineStage.IDLE -> R.string.home_state_idle
                 EngineStage.PREPARING -> R.string.home_state_preparing
                 EngineStage.CONNECTING -> R.string.home_state_connecting
