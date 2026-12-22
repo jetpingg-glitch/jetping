@@ -298,8 +298,8 @@ fun WhiteAestherApp(
                             ))
                         },
                         onStop = onStop,
-                        onOpenEndpoint = { openDetail(Destination.ENDPOINT) },
-                        onOpenStealth = { openDetail(Destination.STEALTH) },
+                        onOpenGroup = { openDetail(it.destination) },
+                        onOpenIdentity = { openDetail(Destination.IDENTITY) },
                     )
                     Destination.APPS -> SplitTunnelScreen(
                         settings = settings,
@@ -604,8 +604,8 @@ private fun AetherConnectionScreen(
     onSettingsChange: (AppSettings) -> Unit,
     onConnect: () -> Unit,
     onStop: () -> Unit,
-    onOpenEndpoint: () -> Unit,
-    onOpenStealth: () -> Unit,
+    onOpenGroup: (AdvancedGroup) -> Unit,
+    onOpenIdentity: () -> Unit,
 ) {
     val colors = AetherTheme.colors
     val state = when (status.stage) {
@@ -659,11 +659,15 @@ private fun AetherConnectionScreen(
         )
         Spacer(Modifier.height(12.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            ProtocolScreen(
+            // Keep the Aether tab self-contained: expose the complete Android
+            // advanced feature hub here instead of showing only protocol settings.
+            // Each row opens the existing native screen and engine-backed workflow.
+            AdvancedScreen(
                 settings = settings,
+                status = status,
                 onSettingsChange = onSettingsChange,
-                onGoToEndpoint = onOpenEndpoint,
-                onGoToStealth = onOpenStealth,
+                onOpen = onOpenGroup,
+                onOpenIdentity = onOpenIdentity,
             )
         }
     }
