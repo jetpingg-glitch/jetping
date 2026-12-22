@@ -98,48 +98,6 @@ internal fun HomeConnectionControls(
             .testTag("home-mode"),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // VPN and Proxy are traffic modes; Aether is the carrier. Keep the
-        // existing two mode choices and expose Aether as a third, direct choice
-        // here so it is visible beside them instead of buried in Settings.
-        val aetherSelected = !settings.automaticCarrier &&
-            settings.carrier == Carrier.AETHER && settings.secondCarrier == null
-        val aetherInteraction = remember { MutableInteractionSource() }
-        val aetherShape = RoundedCornerShape(8.dp)
-        Box(
-            Modifier.weight(1f).heightIn(min = 48.dp).clip(aetherShape)
-                .background(if (aetherSelected) colors.ink2 else androidx.compose.ui.graphics.Color.Transparent)
-                .tvControllerActivation(enabled = editable) {
-                    onSettingsChange(settings.copy(
-                        automaticCarrier = false,
-                        carrier = Carrier.AETHER,
-                        secondCarrier = null,
-                        mode = EngineMode.TUN,
-                    ))
-                }
-                .selectable(
-                    selected = aetherSelected, enabled = editable, role = Role.RadioButton,
-                    interactionSource = aetherInteraction, indication = LocalIndication.current,
-                    onClick = {
-                        onSettingsChange(settings.copy(
-                            automaticCarrier = false,
-                            carrier = Carrier.AETHER,
-                            secondCarrier = null,
-                            mode = EngineMode.TUN,
-                        ))
-                    },
-                )
-                .controllerFocus(aetherInteraction, aetherShape, editable)
-                .testTag("home-mode-aether")
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(R.string.carrier_aether),
-                style = AetherTheme.type.RowTitle,
-                color = if (aetherSelected) colors.brand else if (editable) colors.text2 else colors.text2.copy(alpha = 0.55f),
-                maxLines = 1,
-            )
-        }
         EngineMode.entries.forEach { mode ->
             val selected = settings.mode == mode
             // Proxy-only needs the engine itself: Psiphon, Tor and the
@@ -151,10 +109,10 @@ internal fun HomeConnectionControls(
             val shape = RoundedCornerShape(8.dp)
             Box(
                 Modifier.weight(1f).heightIn(min = 48.dp).clip(shape)
-                    .background(if (selected && !aetherSelected) colors.ink2 else androidx.compose.ui.graphics.Color.Transparent)
+                    .background(if (selected) colors.ink2 else androidx.compose.ui.graphics.Color.Transparent)
                     .tvControllerActivation(enabled = available) { onSettingsChange(settings.copy(mode = mode)) }
                     .selectable(
-                        selected = selected && !aetherSelected, enabled = available, role = Role.RadioButton,
+                        selected = selected, enabled = available, role = Role.RadioButton,
                         interactionSource = interaction, indication = LocalIndication.current,
                         onClick = { onSettingsChange(settings.copy(mode = mode)) },
                     )
@@ -164,7 +122,7 @@ internal fun HomeConnectionControls(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = AetherTheme.type.RowTitle,
-                    color = if (selected && !aetherSelected) colors.brand else if (available) colors.text2 else colors.text2.copy(alpha = 0.55f),
+                    color = if (selected) colors.brand else if (available) colors.text2 else colors.text2.copy(alpha = 0.55f),
                     maxLines = 1)
             }
         }
