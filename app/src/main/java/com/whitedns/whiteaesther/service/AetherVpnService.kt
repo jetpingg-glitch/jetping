@@ -2240,14 +2240,17 @@ class AetherVpnService : VpnService() {
      * endpoints -- which the diagnostics log keeps for whoever needs it.
      */
     private fun publish(status: EngineStatus) {
+        val ownedStatus = status.copy(
+            activeCarrier = if (automatic) autoRunningRoute?.carrier ?: carrier else carrier,
+        )
         if (!automatic || status.path.isNotEmpty() || status.stage !in AUTO_PROGRESS_STAGES) {
-            EngineStatusStore.update(status)
+            EngineStatusStore.update(ownedStatus)
             return
         }
         val engineStep = autoSteps.getOrNull(autoStepIndex) is AutoStep.Engine &&
             status.stage != EngineStage.ERROR && !autoConnected
         EngineStatusStore.update(
-            status.copy(
+            ownedStatus.copy(
                 message = if (engineStep) {
                     sayNow(R.string.status_auto_trying, sayNow(Carrier.AETHER.label))
                 } else {

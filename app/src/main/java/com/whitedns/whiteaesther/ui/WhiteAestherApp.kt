@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.res.painterResource
@@ -77,6 +78,7 @@ import java.io.File
 // under Settings > Advanced, so nothing here needs explaining.
 private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
     HOME(R.string.home_tab_connect, AetherIcons.Power),
+    AETHER(R.string.carrier_aether, AetherIcons.Globe),
     APPS(R.string.apps, AetherIcons.Sliders),
     SETTINGS(R.string.settings, AetherIcons.Settings),
 }
@@ -84,6 +86,7 @@ private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 /** Sub-screens keep their parent tab selected. */
 private enum class Destination(val tab: Tab) {
     HOME(Tab.HOME),
+    AETHER(Tab.AETHER),
     METHOD(Tab.HOME),
     APPS(Tab.APPS),
     SETTINGS(Tab.SETTINGS),
@@ -188,6 +191,7 @@ fun WhiteAestherApp(
         returnFocus = null
         navigation = listOf(when (tab) {
             Tab.HOME -> Destination.HOME
+            Tab.AETHER -> Destination.AETHER
             Tab.APPS -> Destination.APPS
             Tab.SETTINGS -> Destination.SETTINGS
         })
@@ -279,8 +283,29 @@ fun WhiteAestherApp(
                         onSettingsChange = onSettingsChange,
                         onGoToApps = { openTab(Tab.APPS) },
                         onGoToDiagnostics = { openDetail(Destination.DIAGNOSTICS) },
+                        onGoToAetherTab = { openTab(Tab.AETHER) },
                         connectModifier = Modifier.focusRequester(connectFocus),
                         compact = isTelevision,
+                    )
+                    Destination.AETHER -> AetherConnectionScreen(
+                        settings = settings,
+                        status = engineStatus,
+                        onSettingsChange = onSettingsChange,
+                        onConnect = {
+                            onConnect(settings.copy(
+                                // Aether is its own whole-device workspace. Do not
+                                // inherit Proxy-only mode from the VPN/Proxy selector:
+                                // that would report a live SOCKS listener while normal
+                                // phone traffic continues outside the tunnel.
+                                mode = com.whitedns.whiteaesther.data.EngineMode.TUN,
+                                automaticCarrier = false,
+                                carrier = com.whitedns.whiteaesther.data.Carrier.AETHER,
+                                secondCarrier = null,
+                            ))
+                        },
+                        onStop = onStop,
+                        onOpenGroup = { openDetail(it.destination) },
+                        onOpenIdentity = { openDetail(Destination.IDENTITY) },
                     )
                     Destination.APPS -> SplitTunnelScreen(
                         settings = settings,
@@ -573,6 +598,90 @@ private fun TabBar(selected: Tab?, onSelect: (Tab) -> Unit) {
                     )
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun AetherConnectionScreen(
+    settings: AppSettings,
+    status: EngineStatus,
+    onSettingsChange: (AppSettings) -> Unit,
+    onConnect: () -> Unit,
+    onStop: () -> Unit,
+    onOpenGroup: (AdvancedGroup) -> Unit,
+    onOpenIdentity: () -> Unit,
+) {
+    val colors = AetherTheme.colors
+    // The engine service is shared by Android, but this workspace only owns
+    // sessions explicitly started for Aether. Never mirror VPN/Proxy state.
+    val aetherStage = if (status.activeCarrier == com.whitedns.whiteaesther.data.Carrier.AETHER) {
+        status.stage
+    } else {
+        EngineStage.IDLE
+    }
+    val state = when (aetherStage) {
+        EngineStage.IDLE -> ConnectState.IDLE
+        EngineStage.PREPARING, EngineStage.CONNECTING, EngineStage.STOPPING -> ConnectState.WORKING
+        EngineStage.CONNECTED -> ConnectState.LIVE
+        EngineStage.ERROR -> ConnectState.FAILED
+    }
+    val caption = stringResource(when (aetherStage) {
+        EngineStage.IDLE -> R.string.tap_to_connect
+        EngineStage.PREPARING, EngineStage.CONNECTING -> R.string.tap_to_cancel
+        EngineStage.CONNECTED -> R.string.tap_to_stop
+        EngineStage.STOPPING -> R.string.stage_stopping
+        EngineStage.ERROR -> R.string.tap_to_retry
+    })
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(R.string.carrier_aether),
+            style = AetherTheme.type.RowTitle,
+            color = colors.text,
+        )
+        Spacer(Modifier.height(8.dp))
+        ConnectOrb(
+            state = state,
+            caption = caption,
+            diameter = 208.dp,
+            enabled = aetherStage != EngineStage.STOPPING,
+            onClick = {
+                if (aetherStage == EngineStage.CONNECTED) onStop()
+                else if (aetherStage != EngineStage.STOPPING) onConnect()
+            },
+        )
+        Text(
+            stringResource(when (aetherStage) {
+                EngineStage.IDLE -> R.string.home_state_idle
+                EngineStage.PREPARING -> R.string.home_state_preparing
+                EngineStage.CONNECTING -> R.string.home_state_connecting
+                EngineStage.CONNECTED -> R.string.home_state_connected
+                EngineStage.STOPPING -> R.string.home_state_stopping
+                EngineStage.ERROR -> R.string.couldn_t_connect
+            }),
+            style = AetherTheme.type.RowTitle,
+            color = when (state) {
+                ConnectState.LIVE -> colors.signalLive
+                ConnectState.FAILED -> colors.signalFailed
+                else -> colors.text2
+            },
+        )
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            // Keep the Aether tab self-contained: expose the complete Android
+            // advanced feature hub here instead of showing only protocol settings.
+            // Each row opens the existing native screen and engine-backed workflow.
+            AdvancedScreen(
+                settings = settings,
+                status = status,
+                onSettingsChange = onSettingsChange,
+                onOpen = onOpenGroup,
+                onOpenIdentity = onOpenIdentity,
+            )
         }
     }
 }

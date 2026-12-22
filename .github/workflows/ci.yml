@@ -150,12 +150,45 @@ jobs:
           done
           ! jar tf "$universal" | grep -E 'lib(quiche|boringtun.*)\.so'
 
-      - name: Upload preview APK and reports
+      # Publish each APK as its own selectable artifact. Users can download
+      # only the ABI they need instead of one large archive containing every build.
+      - name: Upload JETPiNG ARM64 APK
         uses: actions/upload-artifact@v7
         with:
-          name: whiteaesther-preview
+          name: JETPiNG-arm64-v8a
+          path: app/build/outputs/apk/preview/debug/app-preview-arm64-v8a-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload JETPiNG ARMv7 APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: JETPiNG-armeabi-v7a
+          path: app/build/outputs/apk/preview/debug/app-preview-armeabi-v7a-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload JETPiNG x86_64 APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: JETPiNG-x86_64
+          path: app/build/outputs/apk/preview/debug/app-preview-x86_64-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload JETPiNG universal APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: JETPiNG-universal
+          path: app/build/outputs/apk/preview/debug/app-preview-universal-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload test and lint reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: JETPiNG-test-reports
           path: |
-            app/build/outputs/apk/preview/debug/*.apk
             app/build/reports/tests/
             app/build/reports/lint-results-previewDebug.html
           if-no-files-found: error

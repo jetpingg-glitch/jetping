@@ -70,6 +70,8 @@ data class EngineStatus(
      * sense of time is what people give up on.
      */
     val searchStartedAtMillis: Long? = null,
+    /** Carrier that owns this service session; kept last to preserve positional constructor compatibility. */
+    val activeCarrier: Carrier? = null,
 )
 
 object EngineStatusStore {

@@ -84,6 +84,7 @@ internal fun HomeConnectionControls(
     chainSelection: String? = null,
     chainAutomaticPick: String? = null,
     onOpenAdvancedGroup: (AdvancedGroup) -> Unit = {},
+    onOpenAetherTab: () -> Unit = {},
 ) {
     val colors = AetherTheme.colors
     val editable = status.stage == EngineStage.IDLE || status.stage == EngineStage.ERROR
@@ -118,13 +119,39 @@ internal fun HomeConnectionControls(
                     )
                     .controllerFocus(interaction, shape, available)
                     .testTag("home-mode-${mode.wireName}")
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = AetherTheme.type.RowTitle,
                     color = if (selected) colors.brand else if (available) colors.text2 else colors.text2.copy(alpha = 0.55f),
                     maxLines = 1)
             }
+        }
+        // Aether is a separate workspace, not a third EngineMode. This button
+        // opens its own tab and never changes the VPN/Proxy mode setting.
+        val aetherInteraction = remember { MutableInteractionSource() }
+        val aetherShape = RoundedCornerShape(8.dp)
+        Box(
+            Modifier.weight(1f).heightIn(min = 48.dp).clip(aetherShape)
+                .background(colors.brand.copy(alpha = 0.12f))
+                .tvControllerActivation { onOpenAetherTab() }
+                .clickable(
+                    interactionSource = aetherInteraction,
+                    indication = LocalIndication.current,
+                    role = Role.Tab,
+                    onClick = onOpenAetherTab,
+                )
+                .controllerFocus(aetherInteraction, aetherShape)
+                .testTag("home-open-aether")
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(R.string.carrier_aether),
+                style = AetherTheme.type.RowTitle,
+                color = colors.brand,
+                maxLines = 1,
+            )
         }
     }
     Spacer(Modifier.height(12.dp))
