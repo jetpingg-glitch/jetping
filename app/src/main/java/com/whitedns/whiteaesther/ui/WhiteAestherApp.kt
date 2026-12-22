@@ -283,6 +283,7 @@ fun WhiteAestherApp(
                         onSettingsChange = onSettingsChange,
                         onGoToApps = { openTab(Tab.APPS) },
                         onGoToDiagnostics = { openDetail(Destination.DIAGNOSTICS) },
+                        onGoToAetherTab = { openTab(Tab.AETHER) },
                         connectModifier = Modifier.focusRequester(connectFocus),
                         compact = isTelevision,
                     )
