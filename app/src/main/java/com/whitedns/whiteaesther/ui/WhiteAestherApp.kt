@@ -77,6 +77,7 @@ import java.io.File
 // under Settings > Advanced, so nothing here needs explaining.
 private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
     HOME(R.string.home_tab_connect, AetherIcons.Power),
+    AETHER(R.string.carrier_aether, AetherIcons.Globe),
     APPS(R.string.apps, AetherIcons.Sliders),
     SETTINGS(R.string.settings, AetherIcons.Settings),
 }
@@ -84,6 +85,7 @@ private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 /** Sub-screens keep their parent tab selected. */
 private enum class Destination(val tab: Tab) {
     HOME(Tab.HOME),
+    AETHER(Tab.AETHER),
     METHOD(Tab.HOME),
     APPS(Tab.APPS),
     SETTINGS(Tab.SETTINGS),
@@ -188,6 +190,7 @@ fun WhiteAestherApp(
         returnFocus = null
         navigation = listOf(when (tab) {
             Tab.HOME -> Destination.HOME
+            Tab.AETHER -> Destination.AETHER
             Tab.APPS -> Destination.APPS
             Tab.SETTINGS -> Destination.SETTINGS
         })
@@ -281,6 +284,21 @@ fun WhiteAestherApp(
                         onGoToDiagnostics = { openDetail(Destination.DIAGNOSTICS) },
                         connectModifier = Modifier.focusRequester(connectFocus),
                         compact = isTelevision,
+                    )
+                    Destination.AETHER -> AetherConnectionScreen(
+                        settings = settings,
+                        status = engineStatus,
+                        onSettingsChange = onSettingsChange,
+                        onConnect = {
+                            onConnect(settings.copy(
+                                automaticCarrier = false,
+                                carrier = com.whitedns.whiteaesther.data.Carrier.AETHER,
+                                secondCarrier = null,
+                            ))
+                        },
+                        onStop = onStop,
+                        onOpenEndpoint = { openDetail(Destination.ENDPOINT) },
+                        onOpenStealth = { openDetail(Destination.STEALTH) },
                     )
                     Destination.APPS -> SplitTunnelScreen(
                         settings = settings,
@@ -574,5 +592,77 @@ private fun TabBar(selected: Tab?, onSelect: (Tab) -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun AetherConnectionScreen(
+    settings: AppSettings,
+    status: EngineStatus,
+    onSettingsChange: (AppSettings) -> Unit,
+    onConnect: () -> Unit,
+    onStop: () -> Unit,
+    onOpenEndpoint: () -> Unit,
+    onOpenStealth: () -> Unit,
+) {
+    val colors = AetherTheme.colors
+    val state = when (status.stage) {
+        EngineStage.IDLE -> ConnectState.IDLE
+        EngineStage.PREPARING, EngineStage.CONNECTING, EngineStage.STOPPING -> ConnectState.WORKING
+        EngineStage.CONNECTED -> ConnectState.LIVE
+        EngineStage.ERROR -> ConnectState.FAILED
+    }
+    val caption = stringResource(when (status.stage) {
+        EngineStage.IDLE -> R.string.tap_to_connect
+        EngineStage.PREPARING, EngineStage.CONNECTING -> R.string.tap_to_cancel
+        EngineStage.CONNECTED -> R.string.tap_to_stop
+        EngineStage.STOPPING -> R.string.stage_stopping
+        EngineStage.ERROR -> R.string.tap_to_retry
+    })
+    Column(
+        Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(R.string.carrier_aether),
+            style = AetherTheme.type.RowTitle,
+            color = colors.text,
+        )
+        Spacer(Modifier.height(8.dp))
+        ConnectOrb(
+            state = state,
+            caption = caption,
+            diameter = 208.dp,
+            enabled = status.stage != EngineStage.STOPPING,
+            onClick = {
+                if (status.stage == EngineStage.CONNECTED) onStop()
+                else if (status.stage != EngineStage.STOPPING) onConnect()
+            },
+        )
+        Text(
+            stringResource(when (status.stage) {
+                EngineStage.IDLE -> R.string.home_state_idle
+                EngineStage.PREPARING -> R.string.home_state_preparing
+                EngineStage.CONNECTING -> R.string.home_state_connecting
+                EngineStage.CONNECTED -> R.string.home_state_connected
+                EngineStage.STOPPING -> R.string.home_state_stopping
+                EngineStage.ERROR -> R.string.couldn_t_connect
+            }),
+            style = AetherTheme.type.RowTitle,
+            color = when (state) {
+                ConnectState.LIVE -> colors.signalLive
+                ConnectState.FAILED -> colors.signalFailed
+                else -> colors.text2
+            },
+        )
+        Spacer(Modifier.height(12.dp))
+        ProtocolScreen(
+            settings = settings,
+            onSettingsChange = onSettingsChange,
+            onGoToEndpoint = onOpenEndpoint,
+            onGoToStealth = onOpenStealth,
+        )
     }
 }
