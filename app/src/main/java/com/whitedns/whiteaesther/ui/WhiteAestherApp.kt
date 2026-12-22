@@ -293,6 +293,11 @@ fun WhiteAestherApp(
                         onSettingsChange = onSettingsChange,
                         onConnect = {
                             onConnect(settings.copy(
+                                // Aether is its own whole-device workspace. Do not
+                                // inherit Proxy-only mode from the VPN/Proxy selector:
+                                // that would report a live SOCKS listener while normal
+                                // phone traffic continues outside the tunnel.
+                                mode = com.whitedns.whiteaesther.data.EngineMode.TUN,
                                 automaticCarrier = false,
                                 carrier = com.whitedns.whiteaesther.data.Carrier.AETHER,
                                 secondCarrier = null,
