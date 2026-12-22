@@ -24,8 +24,6 @@ data class HopStatus(
 data class EngineStatus(
     val stage: EngineStage = EngineStage.IDLE,
     val mode: EngineMode? = null,
-    /** Carrier that owns this service session; used to keep independent tabs from showing another mode's state. */
-    val activeCarrier: Carrier? = null,
     val peer: String? = null,
     /**
      * Blank by default, and the screen supplies the word.
@@ -72,6 +70,8 @@ data class EngineStatus(
      * sense of time is what people give up on.
      */
     val searchStartedAtMillis: Long? = null,
+    /** Carrier that owns this service session; kept last to preserve positional constructor compatibility. */
+    val activeCarrier: Carrier? = null,
 )
 
 object EngineStatusStore {
