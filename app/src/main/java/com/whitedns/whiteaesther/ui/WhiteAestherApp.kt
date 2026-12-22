@@ -617,7 +617,7 @@ private fun AetherConnectionScreen(
     // The engine service is shared by Android, but this workspace only owns
     // sessions explicitly started for Aether. Never mirror VPN/Proxy state.
     val aetherStage = if (status.activeCarrier == com.whitedns.whiteaesther.data.Carrier.AETHER) {
-        aetherStage
+        status.stage
     } else {
         EngineStage.IDLE
     }
