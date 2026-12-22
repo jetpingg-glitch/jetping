@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.res.painterResource
@@ -621,8 +622,7 @@ private fun AetherConnectionScreen(
         EngineStage.ERROR -> R.string.tap_to_retry
     })
     Column(
-        Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -658,11 +658,13 @@ private fun AetherConnectionScreen(
             },
         )
         Spacer(Modifier.height(12.dp))
-        ProtocolScreen(
-            settings = settings,
-            onSettingsChange = onSettingsChange,
-            onGoToEndpoint = onOpenEndpoint,
-            onGoToStealth = onOpenStealth,
-        )
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            ProtocolScreen(
+                settings = settings,
+                onSettingsChange = onSettingsChange,
+                onGoToEndpoint = onOpenEndpoint,
+                onGoToStealth = onOpenStealth,
+            )
+        }
     }
 }
