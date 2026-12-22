@@ -77,6 +77,7 @@ import java.io.File
 // under Settings > Advanced, so nothing here needs explaining.
 private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
     HOME(R.string.home_tab_connect, AetherIcons.Power),
+    AETHER(R.string.carrier_aether, AetherIcons.Globe),
     APPS(R.string.apps, AetherIcons.Sliders),
     SETTINGS(R.string.settings, AetherIcons.Settings),
 }
@@ -85,6 +86,7 @@ private enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 private enum class Destination(val tab: Tab) {
     HOME(Tab.HOME),
     METHOD(Tab.HOME),
+    AETHER(Tab.AETHER),
     APPS(Tab.APPS),
     SETTINGS(Tab.SETTINGS),
     ADVANCED(Tab.SETTINGS),
@@ -188,6 +190,7 @@ fun WhiteAestherApp(
         returnFocus = null
         navigation = listOf(when (tab) {
             Tab.HOME -> Destination.HOME
+            Tab.AETHER -> Destination.AETHER
             Tab.APPS -> Destination.APPS
             Tab.SETTINGS -> Destination.SETTINGS
         })
@@ -303,7 +306,7 @@ fun WhiteAestherApp(
                         diagnosticsModifier = Modifier.focusRequester(rowFocus.getValue(Destination.DIAGNOSTICS)),
                         
                     )
-                    Destination.ADVANCED -> AdvancedScreen(
+                    Destination.ADVANCED, Destination.AETHER -> AdvancedScreen(
                         settings = settings,
                         status = engineStatus,
                         onSettingsChange = onSettingsChange,
