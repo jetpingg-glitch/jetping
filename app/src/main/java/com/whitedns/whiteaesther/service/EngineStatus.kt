@@ -24,6 +24,8 @@ data class HopStatus(
 data class EngineStatus(
     val stage: EngineStage = EngineStage.IDLE,
     val mode: EngineMode? = null,
+    /** Carrier that owns this service session; used to keep independent tabs from showing another mode's state. */
+    val activeCarrier: Carrier? = null,
     val peer: String? = null,
     /**
      * Blank by default, and the screen supplies the word.
