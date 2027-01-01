@@ -75,6 +75,9 @@ class SettingsRepository(private val context: Context) {
             // first in the enum. A stored value is a choice, because save()
             // writes it only when it changes -- see recordAutomaticCarrier.
             automaticCarrier = automaticCarrierOf(preferences),
+            jet = preferences[JET] ?: false,
+            automaticBeforeJet = preferences[AUTOMATIC_BEFORE_JET] ?: true,
+            splitTunnelBeforeJet = SplitTunnel.decode(preferences[SPLIT_BEFORE_JET]),
             psiphonRegion = preferences[PSIPHON_REGION].orEmpty(),
             torBridge = enumValueOrDefault(preferences[TOR_BRIDGE], TorBridge.NONE),
             torBridges = preferences[TOR_BRIDGES].orEmpty(),
@@ -135,6 +138,9 @@ class SettingsRepository(private val context: Context) {
                 preferences[SECOND_CARRIER] = second.name
             }
             preferences.recordAutomaticCarrier(settings.automaticCarrier)
+            preferences[JET] = settings.jet
+            preferences[AUTOMATIC_BEFORE_JET] = settings.automaticBeforeJet
+            preferences[SPLIT_BEFORE_JET] = settings.splitTunnelBeforeJet.encode()
             preferences[PSIPHON_REGION] = settings.psiphonRegion
             preferences[TOR_BRIDGE] = settings.torBridge.name
             preferences[TOR_BRIDGES] = settings.torBridges
@@ -198,6 +204,9 @@ class SettingsRepository(private val context: Context) {
          * [AutomaticCarrierMigration]. This one is written by
          * [recordAutomaticCarrier] and nothing else.
          */
+        val JET = booleanPreferencesKey("jet_selected")
+        val AUTOMATIC_BEFORE_JET = booleanPreferencesKey("automatic_before_jet")
+        val SPLIT_BEFORE_JET = stringPreferencesKey("split_before_jet")
         val CARRIER_AUTOMATIC = booleanPreferencesKey("carrier_automatic_choice")
 
         /** The key [AutomaticCarrierMigration] reads once and removes. */

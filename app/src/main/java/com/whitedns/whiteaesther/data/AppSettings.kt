@@ -336,6 +336,12 @@ data class AppSettings(
      * waiting for anyone who turns it off, not as what a session runs.
      */
     val automaticCarrier: Boolean = true,
+    /** JET: whole-device VPN that finds the way out by itself. See [withJet]. */
+    val jet: Boolean = false,
+    /** What [automaticCarrier] was before JET, so leaving JET gives it back. */
+    val automaticBeforeJet: Boolean = true,
+    /** Split-tunnel rules to restore when leaving JET. */
+    val splitTunnelBeforeJet: SplitTunnel = SplitTunnel(),
     /**
      * How Tor reaches its first hop, when Tor is the carrier.
      *
@@ -642,6 +648,29 @@ data class AppSettings(
      * engine, which hop carries the traffic out -- and answering those from two
      * nullable fields is where the two drift apart.
      */
+    /**
+     * Whether the connect screen shows JET as selected. Changing the method or
+     * the mode elsewhere leaves JET without having to clear the flag.
+     */
+    val jetSelected: Boolean get() = jet && automaticCarrier && mode == EngineMode.TUN
+
+    fun withJet(): AppSettings = copy(
+        jet = true,
+        automaticBeforeJet = if (jetSelected) automaticBeforeJet else automaticCarrier,
+        splitTunnelBeforeJet = if (jetSelected) splitTunnelBeforeJet else splitTunnel,
+        splitTunnel = SplitTunnel(),
+        mode = EngineMode.TUN,
+        automaticCarrier = true,
+    )
+
+    /** VPN or Proxy chosen on the connect screen. */
+    fun withMode(next: EngineMode): AppSettings = copy(
+        jet = false,
+        mode = next,
+        automaticCarrier = if (jetSelected) automaticBeforeJet else automaticCarrier,
+        splitTunnel = if (jetSelected) splitTunnelBeforeJet else splitTunnel,
+    )
+
     val carrierPath: List<Carrier> get() = listOfNotNull(carrier, secondCarrier)
 
     /**
@@ -698,7 +727,8 @@ data class AppSettings(
     }
 
     fun connectionChoiceChanged(previous: AppSettings): Boolean =
-        carrier != previous.carrier || secondCarrier != previous.secondCarrier ||
+        mode != previous.mode || splitTunnel != previous.splitTunnel ||
+            carrier != previous.carrier || secondCarrier != previous.secondCarrier ||
             automaticCarrier != previous.automaticCarrier || transport != previous.transport ||
             scanStrategy != previous.scanStrategy || addresses != previous.addresses ||
             chain.enabled != previous.chain.enabled ||
