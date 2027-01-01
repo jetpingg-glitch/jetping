@@ -625,6 +625,8 @@
     <string name="home_tab_connect">اتصال</string>
     <string name="home_mode_vpn">VPN</string>
     <string name="home_mode_proxy">پروکسی</string>
+    <string name="home_mode_jet">JET</string>
+    <string name="home_jet_note">VPN کل گوشی که خودش مسیر سالم را پیدا می‌کند.</string>
     <string name="home_method">روش اتصال</string>
     <string name="home_method_pair">%1$s ← %2$s</string>
     <string name="home_disconnect_to_edit">برای تغییر این گزینه‌ها، ابتدا اتصال را قطع کنید.</string>
