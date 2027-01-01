@@ -98,26 +98,33 @@ internal fun HomeConnectionControls(
             .testTag("home-mode"),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        EngineMode.entries.forEach { mode ->
-            val selected = settings.mode == mode
+        // VPN, then JET beside it, then Proxy.
+        listOf(EngineMode.TUN, null, EngineMode.PROXY).forEach { mode ->
+            val jet = mode == null
+            val next = if (mode == null) settings.withJet() else settings.withMode(mode)
+            val selected = if (jet) settings.jetSelected else !settings.jetSelected && settings.mode == mode
             // Proxy-only needs the engine itself: Psiphon, Tor and the
             // standalone methods carry the whole device only.
-            val available = editable && (mode == EngineMode.TUN || settings.automaticCarrier ||
-                settings.carrier.usesEngine && settings.secondCarrier == null)
-            val label = stringResource(if (mode == EngineMode.TUN) R.string.home_mode_vpn else R.string.home_mode_proxy)
+            val available = editable && (next.mode == EngineMode.TUN || next.automaticCarrier ||
+                next.carrier.usesEngine && next.secondCarrier == null)
+            val label = stringResource(when (mode) {
+                null -> R.string.home_mode_jet
+                EngineMode.TUN -> R.string.home_mode_vpn
+                EngineMode.PROXY -> R.string.home_mode_proxy
+            })
             val interaction = remember(mode) { MutableInteractionSource() }
             val shape = RoundedCornerShape(8.dp)
             Box(
                 Modifier.weight(1f).heightIn(min = 48.dp).clip(shape)
                     .background(if (selected) colors.ink2 else androidx.compose.ui.graphics.Color.Transparent)
-                    .tvControllerActivation(enabled = available) { onSettingsChange(settings.copy(mode = mode)) }
+                    .tvControllerActivation(enabled = available) { onSettingsChange(next) }
                     .selectable(
                         selected = selected, enabled = available, role = Role.RadioButton,
                         interactionSource = interaction, indication = LocalIndication.current,
-                        onClick = { onSettingsChange(settings.copy(mode = mode)) },
+                        onClick = { onSettingsChange(next) },
                     )
                     .controllerFocus(interaction, shape, available)
-                    .testTag("home-mode-${mode.wireName}")
+                    .testTag("home-mode-${mode?.wireName ?: "jet"}")
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -126,6 +133,10 @@ internal fun HomeConnectionControls(
                     maxLines = 1)
             }
         }
+    }
+    if (settings.jetSelected) {
+        Spacer(Modifier.height(8.dp))
+        Note(stringResource(R.string.home_jet_note), Modifier.testTag("home-jet-note"))
     }
     Spacer(Modifier.height(12.dp))
     if (worker || profiles || settings.chain.enabled) AetherCard {
